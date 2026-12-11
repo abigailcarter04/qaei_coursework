@@ -118,7 +118,10 @@ def run(data_dir, method, out_dir, fuel_vmin=None, fuel_vmax=None):
     plotting.surface_map(data_dir, gc["d_sfc_o3_pptv"], "Change in surface ozone (pptv)", out_dir / "Ozone.png")
     plotting.surface_map(data_dir, gc["d_sfc_pm_ngm3"], "Change in surface PM2.5 for conventional fuel (ng m$^{-3}$)", out_dir / "PM_cf.png")
     plotting.surface_map(data_dir, gc["d_sfc_pm_ngm3_SAF"], "Change in surface PM2.5 for SAF (ng m$^{-3}$)", out_dir / "PM_SAF.png")
-
+    plotting.surface_map(data_dir, gc["d_sfc_pm_ngm3_SAF"] - gc["d_sfc_pm_ngm3"],
+                        "PM2.5 change from SAF vs conventional (ng m$^{-3}$)", out_dir / "PM_SAF_diff.png")
+    plotting.surface_map(data_dir, gc["d_sfc_o3_pptv_SAF"] - gc["d_sfc_o3_pptv"],
+                        "Surface ozone change from SAF vs conventional (pptv)", out_dir / "Ozone_SAF_diff.png")
     dist_km = route_distance_km(data_dir, airline="LONG")
     write_numerical(out_dir / "numerical.dat", em, gc, clim, con, imp, dist_km)
     print(f"{method}: wrote results to {out_dir / 'numerical.dat'}")
