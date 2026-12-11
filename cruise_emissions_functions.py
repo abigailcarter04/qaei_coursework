@@ -43,13 +43,39 @@ def cruise_emissions_NOx(M, T, P, W_f, m_fuel, ff_vec, NOx_vec):
 
     return m_nox
 
+def _loglog_interp(x, xp, fp):
+    """Log-log interpolation with linear extrapolation at both ends."""
+    order = np.argsort(xp)
+    lxp, lfp, lx = np.log(np.asarray(xp)[order]), np.log(np.asarray(fp)[order]), np.log(x)
+    if lx < lxp[0]:
+        i0, i1 = 0, 1
+    elif lx > lxp[-1]:
+        i0, i1 = -2, -1
+    else:
+        return math.exp(np.interp(lx, lxp, lfp))
+    slope = (lfp[i1] - lfp[i0]) / (lxp[i1] - lxp[i0])
+    return math.exp(lfp[i0] + slope * (lx - lxp[i0]))
+
+def nvPM_bffm2(M, T_alt, P_alt, W_f, m_fuel, ff_vec):
+    """basic nvPM method based on BFFM2, from tutorial 1"""
+    W_ff = cruise_emissions_bffm2(P_alt, T_alt, M, W_f) 
+    nvPM_mgkg_vec = np.array([22.4, 20.8, 227.3, 216.7]) 
+    nvPM_numkg_vec = np.array([1.34e15, 1.09e15, 1.65e15, 1.13e15])
+    ff_asc = np.sort(ff_vec)
+    ei_mass = _loglog_interp(W_ff, ff_asc, nvPM_mgkg_vec)
+    ei_num = _loglog_interp(W_ff, ff_asc, nvPM_numkg_vec)
+    m_nvPM_basic = ei_mass * m_fuel / 1e6
+    n_nvPM_basic = ei_num * m_fuel
+    return m_nvPM_basic, n_nvPM_basic
+
 def nvPM_ei(M, T_alt, P_alt, m_fuel):
+    """advanced method (MEEM) for nvPM emissions from https://doi.org/10.1115/1.4055477."""
     eta_comp = 0.88                     # for cruise
     pi_alt = 0.95                       # for cruise
     pi00 = 26.2                         # OPR, given in slides
     gamma = 1.4
     # ----- Step 1 -----
-    # note: use climb/descent? or assume cruise
+    # note: assume cruise
     TT_alt = T_alt * (1 + ((gamma-1)/2)*M**2)       
     PT_alt = P_alt * (1+((gamma-1)/2)*M**2)**(gamma/(gamma-1))  
     P3_alt = PT_alt * (1+pi_alt*(pi00-1))       # eqn 6
@@ -65,7 +91,7 @@ def nvPM_ei(M, T_alt, P_alt, m_fuel):
     # print(f"Fgr_F00 = {Fgr_F00:.3f}")
 
     # ----- Step 3 - Interpolation -----
-    # doing 4 point method. is that correct? should i look for 5th point in easa database?
+    # doing 4 point method
     Fgr_F00_vec = np.array([0.07, 0.30, 0.85, 1.00])        # from paper, step 3
     nvPM_mgkg_vec = np.array([22.4, 20.8, 227.3, 216.7])   
     nvPM_numkg_vec = np.array([1.34e15, 1.09e15, 1.65e15, 1.13e15])

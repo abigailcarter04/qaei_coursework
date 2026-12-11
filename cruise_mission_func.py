@@ -1,3 +1,4 @@
+# cruise_mission_func.py
 import math
 import numpy as np
 
@@ -21,6 +22,7 @@ def cruise_mission(lax_lat, lax_lon, jmk_lat, jmk_lon, M, T):
     # calculate distance
     d_km = haversine(lax_lat, lax_lon, jmk_lat, jmk_lon)
     t = d_km / v * 1000             # time [s]
+    # print(t/3600)
 
     return d_km, t
 
@@ -36,7 +38,10 @@ def cruise_fuel(L_D, d_km, m_initial):
     mass_pax = 100      # what FAA says [kg/pax]
     # calcs
     c = g / (L_D*LHV*eta0)
-    m_empty = mtow - max_fuel # - (load_factor * max_pax * mass_pax) # account for reserve?????!!!!!!
-    m_fuel = m_empty*(np.exp(c*d_km*1000)-1) # TODO: check if this is correct, or if I need to account for m_initial
+    # m_empty = mtow - max_fuel # - (load_factor * max_pax * mass_pax) # account for reserve?????!!!!!!
+    operating_empty_mass = 24494  #from g650 published data sheet
+    payload = load_factor * max_pax * mass_pax
+    m_final = operating_empty_mass + payload
+    m_fuel = m_final*(np.exp(c*d_km*1000)-1) # TODO: check if this is correct, or if I need to account for m_initial
 
     return m_fuel

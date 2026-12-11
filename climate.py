@@ -17,9 +17,11 @@ def co2_nox_climate(em):
     """Calculate climate impact of CO2 and NOx emissions."""
     co2_kg = em["co2_kg_year"] / 1e3  # convert to metric tons
     nox_kg = em["nox_kg_year"] / 1e3 * GWP100_NOx  # convert to metric tons and apply GWP
+    nox_kg_SAF = em["nox_kg_year_SAF"] / 1e3 * GWP100_NOx  # convert to metric tons and apply GWP
     co2_t = co2_kg
     nox_t = nox_kg
-    return {"co2_tco2e": co2_t, "nox_tco2e": nox_t, "co2_nox_tco2e": co2_t + nox_t}
+    nox_t_SAF = nox_kg_SAF
+    return {"co2_tco2e": co2_t, "nox_tco2e": nox_t, "nox_tco2e_SAF": nox_t_SAF, "co2_nox_tco2e": co2_t + nox_t, "co2_nox_tco2e_SAF": co2_t + nox_t_SAF}
 
 
 ERF_over_RF = 0.42  # from tutorial 2
@@ -38,6 +40,7 @@ def contrail_climate(data_dir, flights_per_day=2):
         "contrail_ef_tCO2e": annual_ef_J * ERF_over_RF / J_per_tonne_co2, 
         "pct_warming": 100 * np.mean(ef > 0),  # percentage of flights that cause warming
         "pct_cooling": 100 * np.mean(ef < 0),  # percentage of flights that cause cooling    
+        "pct_zero": 100 * np.mean(ef == 0),
         }
 
 # print(2.1e12 * 4 * 365.25 * ERF_over_RF / J_per_tonne_co2)
