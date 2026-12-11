@@ -34,13 +34,18 @@ J_per_tonne_co2 = AGWP100_CO2 * m_CO2 * Aearth * sec_per_year * 1000
 
 def contrail_climate(data_dir, flights_per_day=2):
     ef = load_ef(data_dir)
+    ef_SAF = load_ef(data_dir) * (1-0.26)          # decreases ef by 26% https://doi.org/10.5194/acp-24-3813-2024
     annual_ef_J = ef.mean() * flights_per_day * 365.25
+    annual_ef_J_SAF = ef_SAF.mean() * flights_per_day * 365.25
     return {
         "contrail_ef_J": annual_ef_J,
+        "contrail_ef_J_SAF": annual_ef_J_SAF,
         "contrail_ef_tCO2e": annual_ef_J * ERF_over_RF / J_per_tonne_co2, 
+        "contrail_ef_tCO2e_SAF": annual_ef_J_SAF * ERF_over_RF / J_per_tonne_co2,
         "pct_warming": 100 * np.mean(ef > 0),  # percentage of flights that cause warming
         "pct_cooling": 100 * np.mean(ef < 0),  # percentage of flights that cause cooling    
         "pct_zero": 100 * np.mean(ef == 0),
+        "pct_warming_SAF": 100 * np.mean(ef > 0),  # percentage of flights that cause warming
+        "pct_cooling_SAF": 100 * np.mean(ef < 0),  # percentage of flights that cause cooling    
+        "pct_zero_SAF": 100 * np.mean(ef == 0),
         }
-
-# print(2.1e12 * 4 * 365.25 * ERF_over_RF / J_per_tonne_co2)

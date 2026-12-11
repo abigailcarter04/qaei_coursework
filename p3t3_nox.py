@@ -13,7 +13,7 @@ CACHE = Path(__file__).with_name("pycycle_cache.json")
 
 
 def _build():
-    import openmdao.api as om                      # lazy: only needed on a cache miss
+    import openmdao.api as om                      # only needed on a cache miss
     import warnings; warnings.simplefilter("ignore")   # after the import, or OpenMDAO resets it
     from hbtf_example import MPhbtf
     p = om.Problem(); p.model = MPhbtf(); p.setup(); p.set_solver_print(level=-1)
@@ -69,13 +69,13 @@ def _on_target(rd, target_N, tol=0.01):
 
 
 def _fit(P3, T3, ei, n_bounds=(0.3, 0.6)):
-    """ln EI = a + n ln(P3/P3ref) + c (T3-T3ref), with n bounded to the literature range."""
+    """ln EI = a + n ln(P3/P3ref) + c (T3-T3ref), with n bounded."""
     P3, T3, ei = map(np.asarray, (P3, T3, ei))
     x1, x2, y = np.log(P3 / P3[0]), T3 - T3[0], np.log(ei)
     sol = least_squares(lambda th: th[0] + th[1]*x1 + th[2]*x2 - y, x0=[y[0], 0.45, 0.0],
                         bounds=([-np.inf, n_bounds[0], -np.inf], [np.inf, n_bounds[1], np.inf]))
     A = np.column_stack([np.ones_like(x1), x1, x2])
-    free, *_ = np.linalg.lstsq(A, y, rcond=None)      # unconstrained fit, diagnostic only
+    free, *_ = np.linalg.lstsq(A, y, rcond=None)      # unconstrained fit
     return dict(ref=[float(P3[0]), float(T3[0])], theta=sol.x.tolist(), free=free.tolist(),
                 resid_pct=(100 * (np.exp(sol.fun) - 1)).tolist())
 
@@ -99,7 +99,7 @@ def _run_pycycle(F_req_N, M, alt_ft, q):
     if not _on_target(cruise, F_req_N):
         raise RuntimeError("pyCycle cruise point did not converge to the required thrust")
 
-    # 2) LTO calibration at sea level (M=0.25: static M~0 stalls the solver)
+    # 2) LTO calibration at sea level (M=0.25: static M=0 stalls the solver)
     _walk(p, [(0.4, 35000.), (0.4, 20000.), (0.4, 10000.), (0.4, 0.), (0.25, 0.)])
     Fmax0 = float(p.get_val('OD_full_pwr.perf.Fn', units='N')[0])
     lto, used = [], []
@@ -132,7 +132,7 @@ def p3t3_cruise_ei(F_req_N, M, alt_ft, q=0.0, tol=0.05):
         if abs(M0 - M) <= 5e-4 and abs(a0 - alt_ft) <= 0.5 and abs(q0 - q) <= 5e-5 \
                 and abs(F0 - F_req_N) / F_req_N <= tol:
             return v
-    res = _run_pycycle(F_req_N, M, alt_ft, q)      # slow: minutes
+    res = _run_pycycle(F_req_N, M, alt_ft, q)      # slowwwww
     cache[f"{F_req_N:.0f}|{M:.3f}|{alt_ft:.0f}|{q:.4f}"] = res
     CACHE.write_text(json.dumps(cache, indent=1))
     return res

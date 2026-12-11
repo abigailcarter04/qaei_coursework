@@ -7,8 +7,10 @@ import cruise_emissions_functions
 from LTO_fuel_emissions import calc_LTO
 from performance_ps import cruise_fuel_ps
 import p3t3_nox
+from performance_ps import great_circle_waypoints, cruise_fuel_ps
 
 OEW_KG, PAYLOAD_KG = 24494, 0.60*19*100
+n = 1000
 
 def dms_to_deg(deg, minutes, seconds, hemisphere):
     """Convert DMS to signed decimal degrees. S and W are negative."""
@@ -41,16 +43,24 @@ def run(method="basic", flights_per_day=2, h_ft=41000, M=0.85, L_D=17, n_engines
 
     d_km, t = cruise_mission(lax_lat, lax_lon, jmk_lat, jmk_lon, M, T_alt)
 
+    n_profile = 1000
+
     if method == "basic":
         m_fuel = cruise_fuel(L_D, d_km, 0)
+        fuel_lat, fuel_lon = great_circle_waypoints(
+            lax_lat, lax_lon, jmk_lat, jmk_lon, n_profile
+        )
+        # The basic model gives a total, so distribute it evenly along these equally spaced route points.
+        fuel_per_point = np.full(n_profile, m_fuel / n_profile)
+
     elif method == "advanced":
-        m_fuel = cruise_fuel_ps(
+        m_fuel, fuel_lat, fuel_lon, fuel_per_point = cruise_fuel_ps(
             lax_lat, lax_lon, jmk_lat, jmk_lon,
             h_ft, M, T_alt, t,
         )
     else:
         raise ValueError(f"Unknown method: {method}")
-
+    
     W_f = m_fuel / t / n_engines
 
     ff_vec = np.array([0.789, 0.650, 0.221, 0.085])          # fuel flow vector for RR BR725 [kg/s]
@@ -83,20 +93,6 @@ def run(method="basic", flights_per_day=2, h_ft=41000, M=0.85, L_D=17, n_engines
 
     n_flights = flights_per_day * 365.25
     return {
-
-    # m_nox = cruise_emissions_functions.cruise_emissions_NOx(M, T_alt, P_alt, W_f, m_fuel, ff_vec, NOx_vec)
-    # m_nox_SAF = m_nox*0.95
-    # # m_nvPM, N_nvPM = cruise_emissions_functions.nvPM_ei(M, T_alt, P_alt, m_fuel)
-    # if method == "basic":
-    #     m_nvPM, N_nvPM = cruise_emissions_functions.nvPM_bffm2(M, T_alt, P_alt, W_f, m_fuel, ff_vec)
-    # else:
-    #     m_nvPM, N_nvPM = cruise_emissions_functions.nvPM_ei(M, T_alt, P_alt, m_fuel)
-    # m_nvPM_SAF = 0.5 * m_nvPM
-    # N_nvPM_SAF = 0.5 * N_nvPM
-
-    # # Per-flight values (one way, cruise only) and annual totals
-    # n_flights = flights_per_day * 365.25
-    # return {
         "m_fuel_flight": m_fuel,
         "m_nox_flight": m_nox,
         "m_nox_SAF": m_nox_SAF,
@@ -115,7 +111,11 @@ def run(method="basic", flights_per_day=2, h_ft=41000, M=0.85, L_D=17, n_engines
         "route": (lax_lat, lax_lon, jmk_lat, jmk_lon),   # for gridding fuel burn later
         "nox_ei_gkg": ei_nox,
         "nox_method": nox_method,
-        "pycycle": pycycle_diag,    
+        "pycycle": pycycle_diag, 
+        "fuel_lat": fuel_lat,
+        "fuel_lon": fuel_lon,
+        "fuel_kg_per_point": fuel_per_point,
+        "flights_per_year": n_flights,   
     }
 
 

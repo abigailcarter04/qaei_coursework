@@ -18,12 +18,10 @@ def cruise_emissions_SO4(m_fuel):
     return m_so4
 
 def cruise_emissions_bffm2(P, T, M, W_f):
-    # i am using T and P at altitude... is that correct?!!!!
     theta_amb = T / 288.15          # [K]
     del_amb = P / 101325            # [Pa]
     # W_ff is mass fuel flow at sea level, W_alt is mass fuel flow at altitude 
     W_ff = W_f * ((theta_amb**3.8)/(del_amb))*math.exp(0.2*M**2)
-    # print(f"W_ff = {W_ff:.3f} kg/s")
     return W_ff
 
 def cruise_emissions_NOx(M, T, P, W_f, m_fuel, ff_vec, NOx_vec):
@@ -36,7 +34,7 @@ def cruise_emissions_NOx(M, T, P, W_f, m_fuel, ff_vec, NOx_vec):
     ei_sl = math.exp( np.interp(math.log(W_ff),
                             np.log(ff_vec[order]),
                             np.log(NOx_vec[order])) )      # NOx emission index vector for RR BR725 [g/kg fuel]
-    q = 0                   # kg H20/kgN3 ????.
+    q = 0                   # kg H20/kgN3 
     H = -19*(q - 0.0063)
     ei_nox_alt = ei_sl * ((del_amb**1.02)/(theta_amb**3.3))**0.5 * math.exp(H)
     m_nox = ei_nox_alt * m_fuel / 1000

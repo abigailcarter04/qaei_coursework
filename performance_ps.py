@@ -71,6 +71,13 @@ def cruise_fuel_ps(lat1, lon1, lat2, lon2, h_ft, M, T_alt, duration_s):
             "payload": payload_kg,
         },
     )
-
     output = PSFlight().eval(flight)
-    return float(np.nansum(output["fuel_burn"]))
+    fuel = np.asarray(output["fuel_burn"], dtype=float)
+    fuel_per_point = np.asarray(output["fuel_burn"], dtype=float)
+
+    return (
+        float(np.nansum(fuel_per_point)),
+        np.asarray(output["latitude"], dtype=float),
+        np.asarray(output["longitude"], dtype=float),
+        fuel_per_point,
+    )
